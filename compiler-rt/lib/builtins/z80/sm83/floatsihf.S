@@ -44,12 +44,12 @@ ___floatunsihf:
     or      b
     ld      a, #31
     jr      nz, __sihf_bit
+    ld      a, c
+    or      a
+    ret     z
     ld      h, c            ; below 256: shift a byte at once
     ld      l, b
     ld      a, #23
-    inc     c
-    dec     c
-    ret     z
 __sihf_bit:
     ; Shift HL left until its leading 1 falls out.
     dec     a
