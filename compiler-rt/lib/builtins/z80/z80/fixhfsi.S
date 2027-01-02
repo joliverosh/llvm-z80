@@ -79,14 +79,12 @@ __hfsi_byte:
     ; Shift right by 8 to 10: a byte at once
     ld      l, h
     ld      h, #0
-    cpl
-    or      a
     jr      nz, __hfsi_shift
     jr      __hfsi_sign
 __hfsi_right:
-    add     a, #7
+    cpl                     ; A = shift - 1
+    sub     #7
     jr      nc, __hfsi_byte
-    cpl
     add     a, #8
 __hfsi_shift:
     ld      b, a
