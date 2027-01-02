@@ -1175,11 +1175,13 @@ set(sm83_SOURCES
   z80/sm83/divmodti3.S
   z80/sm83/divsf3.S
   z80/sm83/extendhfsf2.S
+  z80/sm83/fixhfsi.S
   z80/sm83/fixsfdi.S
   z80/sm83/fixsfsi.S
   z80/sm83/fixsfti.S
   z80/sm83/fixunssfdi.S
   z80/sm83/fixunssfti.S
+  z80/sm83/floatsihf.S
   z80/sm83/floatsisf.S
   z80/sm83/floatxisf.S
   z80/sm83/floorf.S
