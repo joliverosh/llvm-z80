@@ -8,94 +8,67 @@
 ;@     ensures
 ;@         same(result, (_Float16)a);
 ;@     tests
-;@         prove unroll 7;
-;@
-;@ _Float16 __floatunsihf(uint32_t a)
-;@     ensures
-;@         same(result, (_Float16)a);
-;@     tests
-;@         prove unroll 7;
+;@         exhaustive;
 ;===------------------------------------------------------------------------===;
-
-___floatunsihf:
-    ld      c, #0           ; C = sign
-    jr      __ihf_mag
-
 ___floatsihf:
-    ld      c, #0
     bit     7, h
-    jr      z, __ihf_mag
-    xor     a                   ; HLDE = -HLDE
+    jr      z, ___floatunsihf
+    xor     a
     sub     e
     ld      e, a
     ld      a, #0
     sbc     a, d
     ld      d, a
-    ld      a, #0
-    sbc     a, l
-    ld      l, a
-    ld      a, #0
-    sbc     a, h
-    ld      h, a
-    ld      c, #0x80
-__ihf_mag:
-    ld      a, h
-    or      l
-    jr      nz, __ihf_inf
-    ld      a, d
-    or      e
-    ret     z                   ; 0 -> +0.0 (DE = 0)
-    ld      b, #29              ; exponent field - 1 for bit 15
-    ld      a, d
-    or      a
-    jr      nz, __ihf_norm
-    ld      d, e                ; below 256: shift a byte at once
-    ld      e, a
-    ld      b, #21
-__ihf_norm:
-    bit     7, d
-    jr      nz, __ihf_pack
-    dec     b
-    sla     e
-    rl      d
-    jr      __ihf_norm
-__ihf_pack:
-    xor     a                   ; A:D = DE >> 5, top 5 bits of E = rounding
-    sla     e
-    rl      d
-    rla
-    sla     e
-    rl      d
-    rla
-    sla     e
-    rl      d
-    rla
-    ld      l, d
-    ld      h, a                ; HL = 1MM MMMMMMMM (bit 10 adds 1 to the exponent)
-    ld      a, b
-    add     a, a
-    add     a, a
-    add     a, h
-    ld      h, a                ; HL += exponent << 10
-    bit     7, e
-    jr      z, __ihf_sign       ; below half: truncate
-    ld      a, e
-    and     #0x78
-    jr      nz, __ihf_up        ; above half
-    bit     0, l
-    jr      z, __ihf_sign       ; tie, already even
-__ihf_up:
+    ; The high half only has to be 0 or not: it is 0 if HL = 0xFFFF and DE
+    ; was not 0.
+    jr      nc, __sihf_negated
     inc     hl
-__ihf_sign:
-    ld      a, h
-    or      c
-    ld      d, a
-    ld      e, l
+__sihf_negated:
+    call    ___floatunsihf
+    set     7, d
     ret
 
-__ihf_inf:
-    ld      a, #0x7C
-    or      c
+;===------------------------------------------------------------------------===;
+;@ _Float16 __floatunsihf(uint32_t a)
+;@     ensures
+;@         same(result, (_Float16)a);
+;@     tests
+;@         prove unroll 9;
+;===------------------------------------------------------------------------===;
+___floatunsihf:
+    ld      a, h
+    or      l
+    jr      nz, __sihf_infinity
+    ex      de, hl
+    or      h
+    ld      a, #31
+    jr      nz, __sihf_bit
+    ld      h, l            ; below 256: shift a byte at once
+    ld      l, d
+    ld      a, #23
+    inc     h
+    dec     h
+    ret     z
+__sihf_bit:
+    ; Shift HL left until its leading 1 falls out.
+    dec     a
+    add     hl, hl
+    jr      nc, __sihf_bit
+    ; A:H = exponent and mantissa, L = the bits below
+    add     hl, hl
+    rla
+    add     hl, hl
+    rla
     ld      d, a
-    ld      e, #0
+    ld      e, h
+    ; Round up if L is above 0x80, or is 0x80 and E is odd.
+    ld      a, h
+    rra
+    ld      a, l
+    adc     a, #0x7F
+    ret     nc
+    inc     de
+    ret
+__sihf_infinity:
+    ld      de, #0x7C00
     ret
