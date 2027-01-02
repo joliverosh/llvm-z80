@@ -48,6 +48,8 @@ ___fixunshfsi:
     ld      a, d
     add     a, a
     jr      c, __hfsi_fill      ; negative
+    cp      #0x3C * 2
+    jr      c, __hfsi_fill      ; below 1
     rra
     ld      d, #0
     ld      c, d
@@ -66,13 +68,8 @@ ___fixunshfsi:
     ld      e, d
     ; Shift BC right by 30 - exponent.
     cpl
-__hfsi_byte:
     sub     #8
-    jr      c, __hfsi_bits
-    ld      c, b
-    ld      b, d
-    jr      __hfsi_byte
-__hfsi_bits:
+    jr      nc, __hfsi_byte
     add     a, #8
     ret     z
 __hfsi_bit:
@@ -81,6 +78,11 @@ __hfsi_bit:
     dec     a
     jr      nz, __hfsi_bit
     ret
+__hfsi_byte:
+    ld      c, b
+    ld      b, d
+    ret     z
+    jr      __hfsi_bit
 __hfsi_special:
     ld      a, e
     or      c
